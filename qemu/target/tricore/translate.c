@@ -1,3 +1,5 @@
+/* Unicorn.js: define TCI/WASM helper adapters in this translation unit. */
+#define GEN_ADAPTER_DEFINE
 /*
  *  TriCore emulation for qemu: main translation routines.
  *

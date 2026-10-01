@@ -279,6 +279,11 @@ else()
                 set(UNICORN_TARGET_ARCH "loongarch64")
                 break()
             endif()
+            string(FIND "${UC_COMPILER_MACRO}" "__EMSCRIPTEN__" UC_RET)
+            if(${UC_RET} GREATER_EQUAL "0")
+                set(UNICORN_TARGET_ARCH "tci")
+                break()
+            endif()
             message(FATAL_ERROR "Unknown host compiler: ${CMAKE_C_COMPILER}.")
         endwhile(TRUE)
     endif()
@@ -503,6 +508,7 @@ set(UNICORN_ARCH_COMMON
 
     qemu/tcg/optimize.c
     qemu/tcg/tcg.c
+    $<$<STREQUAL:${UNICORN_TARGET_ARCH},tci>:qemu/tcg/tci.c>
     qemu/tcg/tcg-op.c
     qemu/tcg/tcg-op-gvec.c
     qemu/tcg/tcg-op-vec.c
@@ -1506,7 +1512,11 @@ if(UNICORN_BUILD_TESTS)
         target_link_libraries(${TEST_FILE} PRIVATE
             ${SAMPLES_LIB}
         )
-        add_test(${TEST_FILE} ${TEST_FILE})
+        if(EMSCRIPTEN)
+            add_test(NAME ${TEST_FILE} COMMAND ${TEST_FILE} --no-exec)
+        else()
+            add_test(NAME ${TEST_FILE} COMMAND ${TEST_FILE})
+        endif()
         if(ANDROID_ABI)
             file(APPEND ${CMAKE_BINARY_DIR}/adb.sh "adb push ${TEST_FILE} /data/local/tmp/build/\n")
             file(APPEND ${CMAKE_BINARY_DIR}/adb.sh "adb shell \"chmod +x /data/local/tmp/build/${TEST_FILE}\"\n")

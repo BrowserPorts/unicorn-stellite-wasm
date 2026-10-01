@@ -304,7 +304,7 @@ static int ptr_cmp_tb_tc(const void *ptr, const struct tb_tc *s)
     return 0;
 }
 
-static gint tb_tc_cmp(gconstpointer ap, gconstpointer bp)
+static gint tb_tc_cmp(gconstpointer ap, gconstpointer bp, gpointer udata)
 {
     const struct tb_tc *a = ap;
     const struct tb_tc *b = bp;
@@ -537,7 +537,7 @@ void tcg_region_init(TCGContext *tcg_ctx)
         (void)qemu_mprotect_none(end, page_size);
     }
 
-    tcg_ctx->tree = g_tree_new(tb_tc_cmp);
+    tcg_ctx->tree = g_tree_new_full(tb_tc_cmp, NULL, NULL, NULL);
     // Unicorn: Though this code is taken from CONFIG_USER_ONLY, it is crucial or
     //          tcg_ctx->region.current is 0 and we will miss a tb_flush when the
     //          buffer gets full.
@@ -1491,6 +1491,21 @@ void tcg_gen_callN(TCGContext *tcg_ctx, void *func, TCGTemp *ret, int nargs, TCG
     }
 #endif /* TCG_TARGET_EXTEND_ARGS */
 
+#ifdef CONFIG_TCG_INTERPRETER
+    /* Unicorn.js (TCI/WASM adapter ABI): every logical helper argument must
+     * occupy a full (lo,hi) 32-bit register pair so the adapters can
+     * reconstruct it (A1..A6 in helper-adapter.h). Zero-extend narrow args. */
+    for (i = 0; i < nargs; i++) {
+        int arg_is_64bit = sizemask & (1 << (i+1)*2);
+        if (!arg_is_64bit) {
+            TCGv_i64 ext_temp = tcg_temp_new_i64(tcg_ctx);
+            TCGv_i64 ext_orig = temp_tcgv_i64(tcg_ctx, args[i]);
+            tcg_gen_ext32u_i64(tcg_ctx, ext_temp, ext_orig);
+            args[i] = tcgv_i64_temp(tcg_ctx, ext_temp);
+        }
+    }
+#endif
+
     op = tcg_emit_op(tcg_ctx, INDEX_op_call);
 
     pi = 0;
@@ -1532,6 +1547,9 @@ void tcg_gen_callN(TCGContext *tcg_ctx, void *func, TCGTemp *ret, int nargs, TCG
     real_args = 0;
     for (i = 0; i < nargs; i++) {
         int is_64bit = sizemask & (1 << (i+1)*2);
+#ifdef CONFIG_TCG_INTERPRETER
+        is_64bit = 1;
+#endif
         if (TCG_TARGET_REG_BITS < 64 && is_64bit) {
 #ifdef TCG_TARGET_CALL_ALIGN_ARGS
             /* some targets want aligned 64 bit args */

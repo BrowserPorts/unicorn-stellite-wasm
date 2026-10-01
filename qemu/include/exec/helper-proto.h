@@ -5,28 +5,36 @@
 #define HELPER_PROTO_H
 
 #include "exec/helper-head.h"
+#include "exec/helper-adapter.h"  /* Unicorn.js: TCI/WASM helper adapters */
 
 #define DEF_HELPER_FLAGS_0(name, flags, ret) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (void);
 
 #define DEF_HELPER_FLAGS_1(name, flags, ret, t1) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1));
 
 #define DEF_HELPER_FLAGS_2(name, flags, ret, t1, t2) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1), dh_ctype(t2));
 
 #define DEF_HELPER_FLAGS_3(name, flags, ret, t1, t2, t3) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1), dh_ctype(t2), dh_ctype(t3));
 
 #define DEF_HELPER_FLAGS_4(name, flags, ret, t1, t2, t3, t4) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1), dh_ctype(t2), dh_ctype(t3), \
                                    dh_ctype(t4));
 
 #define DEF_HELPER_FLAGS_5(name, flags, ret, t1, t2, t3, t4, t5) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1), dh_ctype(t2), dh_ctype(t3), \
                             dh_ctype(t4), dh_ctype(t5));
 
 #define DEF_HELPER_FLAGS_6(name, flags, ret, t1, t2, t3, t4, t5, t6) \
+GEN_ADAPTER_DECLARE(name) \
 dh_ctype(ret) HELPER(name) (dh_ctype(t1), dh_ctype(t2), dh_ctype(t3), \
                             dh_ctype(t4), dh_ctype(t5), dh_ctype(t6));
 

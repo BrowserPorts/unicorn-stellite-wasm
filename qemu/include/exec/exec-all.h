@@ -395,6 +395,9 @@ void tb_exec_unlock(struct uc_struct*);
 #ifdef _MSC_VER
 #include <intrin.h>
 # define GETPC() (uintptr_t)_ReturnAddress()
+#elif defined(CONFIG_TCG_INTERPRETER)
+extern uintptr_t tci_tb_ptr;
+# define GETPC() tci_tb_ptr
 #else
 # define GETPC() \
     ((uintptr_t)__builtin_extract_return_addr(__builtin_return_address(0)))

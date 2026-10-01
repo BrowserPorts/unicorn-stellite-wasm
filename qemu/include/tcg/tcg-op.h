@@ -35,6 +35,7 @@ static inline void gen_uc_tracecode(TCGContext *tcg_ctx, int32_t size, int32_t t
     TCGv_i32 ttype;
     TCGv_ptr tuc = tcg_const_ptr(tcg_ctx, uc);
     TCGv_i64 tpc = tcg_const_i64(tcg_ctx, pc);
+#ifndef CONFIG_TCG_INTERPRETER
     TCGv_ptr tdata;
     uc_engine* puc = uc;
     struct list_item *cur;
@@ -61,7 +62,9 @@ static inline void gen_uc_tracecode(TCGContext *tcg_ctx, int32_t size, int32_t t
             cur = cur->next;
         }
 
-    } else {
+    } else
+#endif
+    {
         ttype = tcg_const_i32(tcg_ctx, type);
         gen_helper_uc_tracecode(tcg_ctx, tsize, ttype, tuc, tpc);
         tcg_temp_free_i32(tcg_ctx, ttype);
