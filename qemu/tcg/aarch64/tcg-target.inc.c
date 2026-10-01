@@ -771,6 +771,10 @@ static void tcg_out_insn_3606(TCGContext *s, AArch64Insn insn, bool q,
 static void tcg_out_insn_3614(TCGContext *s, AArch64Insn insn, bool q,
                               TCGReg rd, TCGReg rn, unsigned immhb)
 {
+    /* A single 64-bit lane uses the scalar AdvSIMD encoding. */
+    if (!q && (immhb & 64)) {
+        insn |= 0x50000000;
+    }
     tcg_out32(s, insn | q << 30 | immhb << 16
               | (rn & 0x1f) << 5 | (rd & 0x1f));
 }
@@ -778,6 +782,9 @@ static void tcg_out_insn_3614(TCGContext *s, AArch64Insn insn, bool q,
 static void tcg_out_insn_3616(TCGContext *s, AArch64Insn insn, bool q,
                               unsigned size, TCGReg rd, TCGReg rn, TCGReg rm)
 {
+    if (!q && size == MO_64) {
+        insn |= 0x50000000;
+    }
     tcg_out32(s, insn | q << 30 | (size << 22) | (rm & 0x1f) << 16
               | (rn & 0x1f) << 5 | (rd & 0x1f));
 }
@@ -785,6 +792,9 @@ static void tcg_out_insn_3616(TCGContext *s, AArch64Insn insn, bool q,
 static void tcg_out_insn_3617(TCGContext *s, AArch64Insn insn, bool q,
                               unsigned size, TCGReg rd, TCGReg rn)
 {
+    if (!q && size == MO_64) {
+        insn |= 0x50000000;
+    }
     tcg_out32(s, insn | q << 30 | (size << 22)
               | (rn & 0x1f) << 5 | (rd & 0x1f));
 }
