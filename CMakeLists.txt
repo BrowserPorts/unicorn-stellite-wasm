@@ -94,6 +94,20 @@ foreach(ARCH_LOOP ${UNICORN_ARCH})
     set(UNICORN_HAS_${ARCH_LOOP} TRUE)
 endforeach()
 
+function(unicorn_generate_config input output)
+    execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config"
+        INPUT_FILE "${input}" OUTPUT_VARIABLE content RESULT_VARIABLE status)
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "Failed to generate ${output}: ${status}")
+    endif()
+    if(EXISTS "${output}")
+        file(READ "${output}" previous)
+    endif()
+    if(NOT EXISTS "${output}" OR NOT "${previous}" STREQUAL "${content}")
+        file(WRITE "${output}" "${content}")
+    endif()
+endfunction()
+
 if(MSVC)
     include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/msvc
@@ -385,93 +399,76 @@ else()
         ${TARGET_LIST}
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     )
-    execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-        INPUT_FILE ${CMAKE_BINARY_DIR}/config-host.mak
-        OUTPUT_FILE ${CMAKE_BINARY_DIR}/config-host.h
-    )
+    unicorn_generate_config(
+        "${CMAKE_BINARY_DIR}/config-host.mak"
+        "${CMAKE_BINARY_DIR}/config-host.h")
     if(UNICORN_HAS_X86)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/x86_64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/x86_64-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/x86_64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/x86_64-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_ARM)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/arm-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/arm-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/arm-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/arm-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_AARCH64)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/aarch64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/aarch64-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/aarch64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/aarch64-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_M68K)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/m68k-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/m68k-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/m68k-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/m68k-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_MIPS)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/mips-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/mips-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/mipsel-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/mipsel-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/mips64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/mips64-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/mips64el-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/mips64el-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/mips-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/mips-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/mipsel-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/mipsel-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/mips64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/mips64-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/mips64el-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/mips64el-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_SPARC)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/sparc-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/sparc-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/sparc64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/sparc64-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/sparc-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/sparc-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/sparc64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/sparc64-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_PPC)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/ppc-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/ppc-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/ppc64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/ppc64-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/ppc-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/ppc-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/ppc64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/ppc64-softmmu/config-target.h")
     endif()
     if(UNICORN_HAS_RISCV)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/riscv32-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/riscv32-softmmu/config-target.h
-        )
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/riscv64-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/riscv64-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/riscv32-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/riscv32-softmmu/config-target.h")
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/riscv64-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/riscv64-softmmu/config-target.h")
     endif()
     if (UNICORN_HAS_S390X)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/s390x-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/s390x-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/s390x-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/s390x-softmmu/config-target.h")
     endif()
     if (UNICORN_HAS_TRICORE)
-        execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/qemu/scripts/create_config
-            INPUT_FILE ${CMAKE_BINARY_DIR}/tricore-softmmu/config-target.mak
-            OUTPUT_FILE ${CMAKE_BINARY_DIR}/tricore-softmmu/config-target.h
-        )
+        unicorn_generate_config(
+            "${CMAKE_BINARY_DIR}/tricore-softmmu/config-target.mak"
+            "${CMAKE_BINARY_DIR}/tricore-softmmu/config-target.h")
     endif()
     add_compile_options(
         ${UNICORN_CFLAGS}
