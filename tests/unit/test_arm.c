@@ -816,7 +816,7 @@ static void test_armeb_be32_thumb2(void)
     OK(uc_close(uc));
 }
 
-static bool test_arm_mem_read_write_cb(uc_engine *uc, int type,
+static void test_arm_mem_read_write_cb(uc_engine *uc, uc_mem_type type,
                                        uint64_t address, int size,
                                        int64_t value, void *user_data)
 {
@@ -830,7 +830,7 @@ static bool test_arm_mem_read_write_cb(uc_engine *uc, int type,
         break;
     }
 
-    return 0;
+    return;
 }
 static void test_arm_mem_hook_read_write(void)
 {
