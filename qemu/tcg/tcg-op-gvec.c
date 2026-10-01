@@ -2223,13 +2223,14 @@ static void gen_absv_mask(TCGContext *tcg_ctx, TCGv_i64 d, TCGv_i64 b, unsigned 
     tcg_gen_andi_i64(tcg_ctx, t, t, dup_const(vece, 1));
     tcg_gen_muli_i64(tcg_ctx, t, t, (1 << nbit) - 1);
 
-    /*
-     * Invert (via xor -1) and add one (via sub -1).
-     * Because of the ordering the msb is cleared,
-     * so we never have carry into the next element.
+    /* Invert negative elements, then add one within each negative lane.
+     * Subtracting the full masks would borrow into adjacent lanes.
+     * Inverted negative elements have a clear sign bit, so adding one
+     * cannot carry into another element.
      */
     tcg_gen_xor_i64(tcg_ctx, d, b, t);
-    tcg_gen_sub_i64(tcg_ctx, d, d, t);
+    tcg_gen_andi_i64(tcg_ctx, t, t, dup_const(vece, 1));
+    tcg_gen_add_i64(tcg_ctx, d, d, t);
 
     tcg_temp_free_i64(tcg_ctx, t);
 }
