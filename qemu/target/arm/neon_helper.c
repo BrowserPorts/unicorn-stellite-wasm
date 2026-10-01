@@ -595,7 +595,8 @@ NEON_POP(pmax_u16, neon_u16, 2)
 #undef NEON_FN
 
 #define NEON_FN(dest, src1, src2) \
-    dest = (src1 > src2) ? (src1 - src2) : (src2 - src1)
+    dest = (src1 > src2) ? ((uint32_t)src1 - (uint32_t)src2) \
+                         : ((uint32_t)src2 - (uint32_t)src1)
 NEON_VOP(abd_s8, neon_s8, 4)
 NEON_VOP(abd_u8, neon_u8, 4)
 NEON_VOP(abd_s16, neon_s16, 2)
