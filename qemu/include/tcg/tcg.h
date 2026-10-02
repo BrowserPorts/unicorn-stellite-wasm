@@ -633,6 +633,7 @@ struct TCGContext {
     intptr_t frame_start;
     intptr_t frame_end;
     TCGTemp *frame_temp;
+    sigjmp_buf jmp_trans;
 
     tcg_insn_unit *code_ptr;
 

@@ -1752,6 +1752,19 @@ TranslationBlock *tb_gen_code(CPUState *cpu,
     tcg_ctx->tb_cflags = cflags;
  tb_overflow:
 
+    tb->icount = 0;
+    int overflow = sigsetjmp(tcg_ctx->jmp_trans, 0);
+    if (unlikely(overflow != 0)) {
+        if (tb->icount > 0 && tb->icount < max_insns) {
+            max_insns = tb->icount;
+        }
+        if (max_insns <= 1) {
+            tcg_abort();
+        }
+        max_insns /= 2;
+        goto tb_overflow;
+    }
+
     tcg_func_start(tcg_ctx);
 
     tcg_ctx->cpu = env_cpu(env);
