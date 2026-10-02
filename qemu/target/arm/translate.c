@@ -771,14 +771,19 @@ void arm_gen_test_cc(TCGContext *tcg_ctx, int cc, TCGLabel *label)
     arm_free_cc(tcg_ctx, &cmp);
 }
 
-static inline void gen_set_condexec(DisasContext *s)
+static inline void gen_write_condexec(DisasContext *s)
 {
     TCGContext *tcg_ctx = s->uc->tcg_ctx;
+    uint32_t val = (s->condexec_cond << 4) | (s->condexec_mask >> 1);
+    TCGv_i32 tmp = tcg_temp_new_i32(tcg_ctx);
+    tcg_gen_movi_i32(tcg_ctx, tmp, val);
+    store_cpu_field(tcg_ctx, tmp, condexec_bits);
+}
+
+static inline void gen_set_condexec(DisasContext *s)
+{
     if (s->condexec_mask) {
-        uint32_t val = (s->condexec_cond << 4) | (s->condexec_mask >> 1);
-        TCGv_i32 tmp = tcg_temp_new_i32(tcg_ctx);
-        tcg_gen_movi_i32(tcg_ctx, tmp, val);
-        store_cpu_field(tcg_ctx, tmp, condexec_bits);
+        gen_write_condexec(s);
     }
 }
 
@@ -11608,6 +11613,7 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
     }
 
     tcg_ctx->pc_start = dc->base.pc_next - insn_size;
+    bool in_it_block = dc->condexec_mask != 0;
     if (is_16bit) {
         disas_thumb_insn(dc, insn);
     } else {
@@ -11625,6 +11631,12 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
     }
 
     arm_post_translate_insn(dc);
+    if (in_it_block || dc->condexec_mask) {
+        /* Memory callbacks can restore the IT state of the faulting
+         * instruction while execution continues in this block. Write the
+         * advanced state after both executed and skipped instructions. */
+        gen_write_condexec(dc);
+    }
 
     /* Thumb is a variable-length ISA.  Stop translation when the next insn
      * will touch a new page.  This ensures that prefetch aborts occur at
