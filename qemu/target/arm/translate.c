@@ -8524,32 +8524,18 @@ DO_SMLAWX(SMLAWT, 1, 1)
 
 static bool trans_YIELD(DisasContext *s, arg_YIELD *a)
 {
-    /*
-     * When running single-threaded TCG code, use the helper to ensure that
-     * the next round-robin scheduled vCPU gets a crack.  When running in
-     * MTTCG we don't generate jumps to the helper as it won't affect the
-     * scheduling of other vCPUs.
+    /* Unicorn has one CPU per engine and no round-robin vCPU scheduler.
+     * Treat this non-trappable scheduling hint as a NOP instead of raising
+     * QEMU's internal EXCP_YIELD, which Unicorn reports as invalid code.
      */
-    if (!(tb_cflags(s->base.tb) & CF_PARALLEL)) {
-        gen_set_pc_im(s, s->base.pc_next);
-        s->base.is_jmp = DISAS_YIELD;
-    }
     return true;
 }
 
 static bool trans_WFE(DisasContext *s, arg_WFE *a)
 {
-    /*
-     * When running single-threaded TCG code, use the helper to ensure that
-     * the next round-robin scheduled vCPU gets a crack.  In MTTCG mode we
-     * just skip this instruction.  Currently the SEV/SEVL instructions,
-     * which are *one* of many ways to wake the CPU from WFE, are not
-     * implemented so we can't sleep like WFI does.
+    /* The engine does not model event waiting or other CPUs. Like YIELD,
+     * this hint can complete without a QEMU scheduler exception.
      */
-    if (!(tb_cflags(s->base.tb) & CF_PARALLEL)) {
-        gen_set_pc_im(s, s->base.pc_next);
-        s->base.is_jmp = DISAS_WFE;
-    }
     return true;
 }
 
