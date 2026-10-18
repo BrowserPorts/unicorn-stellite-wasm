@@ -232,6 +232,8 @@ typedef enum uc_hook_idx {
 // hook flags
 #define UC_HOOK_FLAG_NO_STOP                                                   \
     (1 << 6) // Don't stop emulation in this uc_tracecode.
+#define UC_HOOK_FLAG_ONLY_COUNT (1 << 7)
+#define UC_HOOK_FLAG_SKIP_COUNT (1 << 8)
 
 // The rest of bits are reserved for hook flags.
 #define UC_HOOK_FLAG_MASK (~(UC_HOOK_IDX_MASK))

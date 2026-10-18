@@ -11541,6 +11541,7 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
     bool is_16bit;
     uint32_t insn_size;
 
+    uc->no_exit_request = false;
     if (arm_pre_translate_insn(dc)) {
         return;
     }
@@ -11564,6 +11565,18 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
     }
     dc->insn = insn;
 
+    insn_size = is_16bit ? 2 : 4;
+    if (uc->count_hook) {
+        // Count every guest instruction, including failed IT conditions.
+        // A count limit can stop here with the current PC and IT state intact.
+        gen_set_pc_im(dc, dc->pc_curr);
+        gen_write_condexec(dc);
+        gen_uc_tracecode(tcg_ctx, insn_size,
+                         UC_HOOK_CODE_IDX | UC_HOOK_FLAG_ONLY_COUNT,
+                         uc, dc->pc_curr);
+        check_exit_request(tcg_ctx);
+    }
+
     if (dc->condexec_mask && !thumb_insn_is_unconditional(dc, insn)) {
         uint32_t cond = dc->condexec_cond;
 
@@ -11577,23 +11590,24 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
     }
     
     // Unicorn:
-    //   We can't stop in the middle of the IT block.
-    //   In other words, treat the whole IT block as
-    //   a single instruction.
+    //   User callbacks retain their existing IT-block stop behavior.
+    //   Instruction counting above can stop before each guest instruction.
     uc->no_exit_request = (dc->condexec_mask != 0);
 
     // Unicorn: trace this instruction on request
-    insn_size = is_16bit ? 2 : 4;
     if (HOOK_EXISTS_BOUNDED(uc, UC_HOOK_CODE, dc->base.pc_next - insn_size)) {
+        int hook_type = UC_HOOK_CODE_IDX;
+        if (uc->count_hook) {
+            hook_type |= UC_HOOK_FLAG_SKIP_COUNT;
+        }
         
         // Sync PC in advance
         gen_set_pc_im(dc, dc->base.pc_next - insn_size);
 
         if (uc->no_exit_request) {
-            gen_uc_tracecode(tcg_ctx, insn_size, UC_HOOK_CODE_IDX | UC_HOOK_FLAG_NO_STOP, uc, dc->base.pc_next - insn_size);
-        } else {
-            gen_uc_tracecode(tcg_ctx, insn_size, UC_HOOK_CODE_IDX, uc, dc->base.pc_next - insn_size);
+            hook_type |= UC_HOOK_FLAG_NO_STOP;
         }
+        gen_uc_tracecode(tcg_ctx, insn_size, hook_type, uc, dc->base.pc_next - insn_size);
         // the callback might want to stop emulation immediately
         check_exit_request(tcg_ctx);
     }
@@ -11643,6 +11657,7 @@ static void thumb_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
                 && insn_crosses_page(env, dc)))) {
         dc->base.is_jmp = DISAS_TOO_MANY;
     }
+    uc->no_exit_request = false;
 }
 
 static void arm_tr_tb_stop(DisasContextBase *dcbase, CPUState *cpu)

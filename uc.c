@@ -2133,10 +2133,17 @@ void helper_uc_tracecode(int32_t size, uc_hook_idx index, void *handle,
             continue;
         }
 
+        const bool is_count = index == UC_HOOK_CODE_IDX &&
+                              (uc_hook)hook == uc->count_hook;
+        if (((hook_flags & UC_HOOK_FLAG_ONLY_COUNT) && !is_count) ||
+            ((hook_flags & UC_HOOK_FLAG_SKIP_COUNT) && is_count)) {
+            continue;
+        }
+
         // on invalid block/instruction, call instruction counter (if enable),
         // then quit
         if (size == 0) {
-            if (index == UC_HOOK_CODE_IDX && uc->count_hook) {
+            if (is_count) {
                 // this is the instruction counter (first hook in the list)
                 JIT_CALLBACK_GUARD(((uc_cb_hookcode_t)hook->callback)(
                     uc, address, size, hook->user_data));
@@ -2152,10 +2159,8 @@ void helper_uc_tracecode(int32_t size, uc_hook_idx index, void *handle,
 
         // the last callback may already asked to stop emulation
         // Unicorn:
-        //   In an ARM IT block, we behave like the emulation continues
-        //   normally. No check_exit_request is generated and the hooks are
-        //   triggered normally. In other words, the whole IT block is treated
-        //   as a single instruction.
+        //   User code hooks retain IT-block stop behavior. The instruction
+        //   counter runs separately before predication.
         if (not_allow_stop && uc->stop_request) {
             revert_uc_emu_stop(uc);
         } else if (!not_allow_stop && uc->stop_request) {
